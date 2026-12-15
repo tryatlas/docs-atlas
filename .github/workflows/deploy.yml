@@ -1,6 +1,7 @@
 # Checks every pull request; on a push to main, also deploys the Worker that
-# serves docs.tryatlas.cc. Needs the CLOUDFLARE_API_TOKEN repo secret (an
-# "Edit Cloudflare Workers" token scoped to the account in cloudflare.config.ts).
+# serves docs.tryatlas.cc. Needs the CLOUDFLARE_API_TOKEN repo secret: the
+# "Edit Cloudflare Workers" template scoped to the account in cloudflare.config.ts,
+# plus Zone Read and DNS Edit on tryatlas.cc for the custom domain.
 name: Check and deploy
 
 on:
@@ -8,6 +9,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -31,6 +35,8 @@ jobs:
       - run: bun run lint
       - run: bun run build
       - run: bun run test
+      # The Worker build, which the Next pass above does not exercise.
+      - run: bun run build:vinext
 
       - name: Deploy to Cloudflare Workers
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

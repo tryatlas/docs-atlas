@@ -38,7 +38,7 @@ Content changes are validated by the build, not the linter: MDX frontmatter is c
 
 ## Hosting
 
-Production is a Cloudflare Worker, `docs-atlas` on the Antarys AI Cloudflare account (`accountId` in `cloudflare.config.ts`), serving `docs.tryatlas.cc`. It is built by **vinext** (the Next.js API on Vite), not `next build`. A push to `main` deploys it: `.github/workflows/deploy.yml` runs the verification pass, then `bun run deploy:vinext` with the `CLOUDFLARE_API_TOKEN` repo secret. Pull requests get the checks only. `bun run deploy:vinext` from a machine logged in with `bunx cf auth login` deploys by hand. Vercel is no longer used.
+Production is a Cloudflare Worker, `docs-atlas` on the Antarys AI Cloudflare account (`accountId` in `cloudflare.config.ts`), serving `docs.tryatlas.cc`. It is built by **vinext** (the Next.js API on Vite), not `next build`. A push to `main` deploys it: `.github/workflows/deploy.yml` runs the verification pass and `bun run build:vinext`, then `bun run deploy:vinext` with the `CLOUDFLARE_API_TOKEN` repo secret. Pull requests get the checks and the Worker build, without the deploy. `bun run deploy:vinext` from a machine logged in with `bunx cf auth login` deploys by hand. Vercel is no longer used.
 
 The Next toolchain stays as the verification pass above (the `package-sentinel` test reads `.next/static`), so a change has to work under both. That pass does not build the Worker: run `bun run build:vinext` then `bun run start:vinext` by hand to check it runs on Workers. Config lives in two files:
 
