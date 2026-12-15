@@ -19,6 +19,9 @@ bun install
 bun dev              # next dev, http://localhost:3000
 bun run build        # next build
 bun start            # serve the production build
+bun run build:vinext   # vite build: the Worker that production runs
+bun run start:vinext   # preview that Worker locally (vite preview)
+bun run deploy:vinext  # build and deploy to Cloudflare (needs `bunx cf auth login`)
 bun run types:check  # next typegen && tsc --noEmit
 bun run lint         # oxlint
 bun run test         # bun test; run `bun run build` first (the sentinel reads it)
@@ -32,6 +35,20 @@ bun run test         # bun test; run `bun run build` first (the sentinel reads i
 - `singletons`: one copy each of `react`, `react-dom`, `@base-ui/react`, `@tryatlas/design` and `motion` in `node_modules`. After a lockfile change leaves a nested duplicate, dedupe it rather than relaxing the test.
 
 Content changes are validated by the build, not the linter: MDX frontmatter is checked against `pageSchema` when `bun run build` (or `bun dev`) compiles the collection.
+
+## Hosting
+
+Production is a Cloudflare Worker, `docs-atlas` on the Antarys AI Cloudflare account (`accountId` in `cloudflare.config.ts`), serving `docs.tryatlas.cc`. It is built by **vinext** (the Next.js API on Vite), not `next build`. A push to `main` deploys it: `.github/workflows/deploy.yml` runs the verification pass, then `bun run deploy:vinext` with the `CLOUDFLARE_API_TOKEN` repo secret. Pull requests get the checks only. `bun run deploy:vinext` from a machine logged in with `bunx cf auth login` deploys by hand. Vercel is no longer used.
+
+The Next toolchain stays as the verification pass above (the `package-sentinel` test reads `.next/static`), so a change has to work under both. That pass does not build the Worker: run `bun run build:vinext` then `bun run start:vinext` by hand to check it runs on Workers. Config lives in two files:
+
+- `vite.config.ts`: `fumadocsMdx()` compiles the content (the counterpart of `createMDX()` in `next.config.mjs`). Tailwind runs through `@tailwindcss/vite` with PostCSS turned off, because through `postcss.config.mjs` the Vite build drops fumadocs-ui's `@source inline()` rules and the docs grid loses its layout.
+- `cloudflare.config.ts`: the account, the Worker, its custom domain, and the `ASSETS` and `IMAGES` bindings. No response or data cache is configured, so every request renders in the Worker. Don't add one without handling the `Accept` negotiation in `src/proxy.ts`: a URL-keyed cache would serve one form to requests for the other.
+
+Two Worker constraints the Next build will not catch:
+
+- No filesystem at runtime. Read nothing from `public/` or `process.cwd()` in a route; import it instead (see `src/app/og/docs/[...slug]/brandmark.ts`).
+- Don't `export const revalidate`. vinext reads any value, `false` included, as ISR, and the deploy refuses without a cache adapter.
 
 ## Architecture
 

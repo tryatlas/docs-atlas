@@ -1,0 +1,28 @@
+import { defineConfig } from "vite";
+import vinext from "vinext";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { imagesOptimizer } from "@vinext/cloudflare/images/images-optimizer";
+import { fumadocsMdx } from "fumadocs-mdx/vite";
+import tailwindcss from "@tailwindcss/vite";
+
+export default defineConfig({
+  // Tailwind runs through @tailwindcss/vite below. Through postcss.config.mjs
+  // (which Next still uses) the build drops the `@source inline()` rules in
+  // fumadocs-ui/css/preset.css, and the docs grid loses its layout classes.
+  css: { postcss: { plugins: [] } },
+  plugins: [
+    tailwindcss(),
+    // Compiles content/docs through the `fumadocs-mdx/macro` call in
+    // src/lib/source.ts; the Vite counterpart of createMDX() in next.config.mjs.
+    fumadocsMdx(),
+    vinext({
+      images: { optimizer: imagesOptimizer() },
+    }),
+    cloudflare({
+      viteEnvironment: {
+        name: "rsc",
+        childEnvironments: ["ssr"],
+      },
+    }),
+  ],
+});

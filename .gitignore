@@ -27,3 +27,6 @@ next-env.d.ts
 
 # atlas reference repos
 .atlas/
+/dist/
+.vinext/
+.cloudflare/
