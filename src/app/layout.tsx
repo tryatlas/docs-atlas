@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { TooltipProvider } from '@/components/design-client';
 import { UiScaleProvider } from '@/lib/ui-scale';
 import { uiScaleInitScript } from '@/lib/ui-scale-init';
-import SearchDialog from '@/components/search-dialog';
+import SearchDialog from '@/components/search-dialog-lazy';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://docs.tryatlas.cc'),
