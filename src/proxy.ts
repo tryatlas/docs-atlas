@@ -28,5 +28,11 @@ export default function proxy(request: NextRequest) {
     }
   }
 
+  // The HTML of a docs page varies by `Accept` too, or a cache would hand it
+  // to a client asking for markdown.
+  if (rewriteDocs(request.nextUrl.pathname)) {
+    return NextResponse.next({ headers: { Vary: 'Accept' } });
+  }
+
   return NextResponse.next();
 }
