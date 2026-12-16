@@ -18,6 +18,8 @@ export default defineConfig({
     fumadocsMdx(),
     vinext({
       images: { optimizer: imagesOptimizer() },
+      // Every static route is rendered at build time and served from the
+      // Worker's static assets; see Hosting in CLAUDE.md.
       prerender: true,
       cache: { cdn: staticAssetsAdapter() },
     }),
