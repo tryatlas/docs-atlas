@@ -3,6 +3,7 @@ import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { imagesOptimizer } from "@vinext/cloudflare/images/images-optimizer";
 import { fumadocsMdx } from "fumadocs-mdx/vite";
+import { staticAssetsAdapter } from "@vinext/cloudflare/cache/static-assets-adapter";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
@@ -17,6 +18,11 @@ export default defineConfig({
     fumadocsMdx(),
     vinext({
       images: { optimizer: imagesOptimizer() },
+      // The docs pages are rendered at build time and served from the Worker's
+      // static assets; search, llms and OG routes still render per request.
+      // See Hosting in CLAUDE.md.
+      prerender: true,
+      cache: { cdn: staticAssetsAdapter() },
     }),
     cloudflare({
       viteEnvironment: {
