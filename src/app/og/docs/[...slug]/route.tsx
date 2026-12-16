@@ -3,14 +3,7 @@ import { DocsOgImage } from '@/components/docs-og-image';
 import { notFound } from 'next/navigation';
 import { ImageResponse } from 'next/og';
 import { appName } from '@/lib/shared';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-
-export const revalidate = false;
-
-const atlasBrandmark = readFile(join(process.cwd(), 'public/atlas-brandmark.png'), 'base64').then(
-  (data) => `data:image/png;base64,${data}`,
-);
+import { atlasBrandmark } from './brandmark';
 
 export async function GET(_req: Request, { params }: RouteContext<'/og/docs/[...slug]'>) {
   const { slug } = await params;
@@ -22,7 +15,7 @@ export async function GET(_req: Request, { params }: RouteContext<'/og/docs/[...
       title={page.data.title}
       description={page.data.description}
       site={appName}
-      icon={<img alt="" src={await atlasBrandmark} style={{ height: '72px', width: '72px' }} />}
+      icon={<img alt="" src={atlasBrandmark} style={{ height: '72px', width: '72px' }} />}
     />,
     {
       width: 1200,

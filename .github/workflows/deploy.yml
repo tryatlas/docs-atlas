@@ -1,0 +1,45 @@
+# Checks every pull request; on a push to main, also deploys the Worker that
+# serves docs.tryatlas.cc. Needs the CLOUDFLARE_API_TOKEN repo secret: the
+# "Edit Cloudflare Workers" template scoped to the account in cloudflare.config.ts,
+# plus Zone Read and DNS Edit on tryatlas.cc for the custom domain.
+name: Check and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+
+      - run: bun install --frozen-lockfile
+
+      # The verification pass from CLAUDE.md, in its order.
+      - run: bun run types:check
+      - run: bun run lint
+      - run: bun run build
+      - run: bun run test
+      # The Worker build, which the Next pass above does not exercise.
+      - run: bun run build:vinext
+
+      - name: Deploy to Cloudflare Workers
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: bun run deploy:vinext
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
